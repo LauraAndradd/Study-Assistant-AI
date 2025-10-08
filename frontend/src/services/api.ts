@@ -3,7 +3,7 @@
 import { TextAnalysisRequest, TextAnalysisResponse, Flashcard, AudioResponse, ApiError } from '../types';
 
 // Configure your API base URL here
-const API_BASE_URL = 'http://localhost:5001/api'; // ASP.NET Core default port
+const API_BASE_URL = 'http://localhost:5433/api'; // Custom port to avoid conflicts
 
 class ApiService {
   private async makeRequest<T>(url: string, options: RequestInit = {}): Promise<T> {
