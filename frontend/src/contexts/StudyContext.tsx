@@ -17,6 +17,7 @@ type StudyAction =
   | { type: 'SET_LOADING_ANALYSIS'; payload: boolean }
   | { type: 'SET_LOADING_AUDIO'; payload: boolean }
   | { type: 'SET_LOADING_FLASHCARDS'; payload: boolean }
+  | { type: 'UPDATE_ANALYZED_TEXT'; payload: AnalyzedText }
   | { type: 'CLEAR_ALL_DATA' };
 
 const initialState: StudyState = {
@@ -96,6 +97,19 @@ function studyReducer(state: StudyState, action: StudyAction): StudyState {
       return {
         ...state,
         loadingState: { ...state.loadingState, isLoadingFlashcards: action.payload },
+      };
+
+    case 'UPDATE_ANALYZED_TEXT':
+      const updatedTextsList = state.analyzedTexts.map(text =>
+        text.id === action.payload.id ? action.payload : text
+      );
+
+      return {
+        ...state,
+        analyzedTexts: updatedTextsList,
+        currentAnalysis: state.currentAnalysis?.id === action.payload.id
+          ? action.payload
+          : state.currentAnalysis,
       };
 
     case 'CLEAR_ALL_DATA':

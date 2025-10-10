@@ -1,29 +1,33 @@
 // Dashboard component for managing analyzed texts
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { 
-  FileText, 
-  Calendar, 
-  Brain, 
-  Volume2, 
-  Trash2, 
+import {
+  FileText,
+  Calendar,
+  Brain,
+  Volume2,
+  Trash2,
   Eye,
   BookOpen,
   TrendingUp
 } from 'lucide-react';
 import { useStudy } from '@/contexts/StudyContext';
 import { AnalyzedText } from '@/types';
+import { TextDetailsModal } from './TextDetailsModal';
+import { apiService } from '@/services/api';
+import { toast } from 'sonner';
 
 interface DashboardItemProps {
   analyzedText: AnalyzedText;
   onSelect: (text: AnalyzedText) => void;
+  onViewDetails: (text: AnalyzedText) => void;
 }
 
-function DashboardItem({ analyzedText, onSelect }: DashboardItemProps) {
+function DashboardItem({ analyzedText, onSelect, onViewDetails }: DashboardItemProps) {
   const { getLearningProgress } = useStudy();
   const progress = getLearningProgress(analyzedText.id);
 
@@ -68,7 +72,7 @@ function DashboardItem({ analyzedText, onSelect }: DashboardItemProps) {
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
-                onSelect(analyzedText);
+                onViewDetails(analyzedText);
               }}
               className="flex-1"
             >
@@ -98,9 +102,65 @@ function DashboardItem({ analyzedText, onSelect }: DashboardItemProps) {
 export function Dashboard() {
   const { state, dispatch } = useStudy();
   const analyzedTexts = state.analyzedTexts;
+  const [selectedTextForDetails, setSelectedTextForDetails] = useState<AnalyzedText | null>(null);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
 
   const handleSelectText = (text: AnalyzedText) => {
     dispatch({ type: 'SET_CURRENT_ANALYSIS', payload: text });
+  };
+
+  const handleViewDetails = (text: AnalyzedText) => {
+    setSelectedTextForDetails(text);
+    setIsDetailsModalOpen(true);
+  };
+
+  const handleCloseDetailsModal = () => {
+    setIsDetailsModalOpen(false);
+    setSelectedTextForDetails(null);
+  };
+
+  const handleReAnalyze = async (newText: string) => {
+    if (!selectedTextForDetails) return;
+
+    try {
+      dispatch({ type: 'SET_LOADING_ANALYSIS', payload: true });
+
+      // Call API to analyze new text
+      const response = await apiService.analyzeText({ text: newText });
+
+      // Extract keywords from the response (simple extraction from flashcard questions)
+      const keywords = response.flashcards
+        .flatMap(card => {
+          const matches = card.question.match(/'([^']+)'/g);
+          return matches ? matches.map(m => m.replace(/'/g, '')) : [];
+        })
+        .filter((keyword, index, arr) => arr.indexOf(keyword) === index)
+        .slice(0, 5);
+
+      // Create updated analyzed text
+      const updatedText: AnalyzedText = {
+        ...selectedTextForDetails,
+        originalText: newText,
+        summary: response.summary,
+        flashcards: response.flashcards.map(card => ({
+          ...card,
+          isLearned: false // Reset learning status for new analysis
+        })),
+        keywords,
+        title: newText.substring(0, 50) + (newText.length > 50 ? '...' : '')
+      };
+
+      // Update in context
+      dispatch({ type: 'UPDATE_ANALYZED_TEXT', payload: updatedText });
+      setSelectedTextForDetails(updatedText);
+
+      toast.success('Texto re-analisado com sucesso!');
+    } catch (error) {
+      console.error('Error re-analyzing text:', error);
+      toast.error('Erro ao re-analisar o texto. Tente novamente.');
+    } finally {
+      dispatch({ type: 'SET_LOADING_ANALYSIS', payload: false });
+    }
   };
 
   const handleClearAll = () => {
@@ -194,10 +254,22 @@ export function Dashboard() {
               key={text.id}
               analyzedText={text}
               onSelect={handleSelectText}
+              onViewDetails={handleViewDetails}
             />
           ))}
         </div>
       </CardContent>
+
+      {/* Text Details Modal */}
+      {selectedTextForDetails && (
+        <TextDetailsModal
+          isOpen={isDetailsModalOpen}
+          onClose={handleCloseDetailsModal}
+          originalText={selectedTextForDetails.originalText}
+          keywords={selectedTextForDetails.keywords}
+          onReAnalyze={handleReAnalyze}
+        />
+      )}
     </Card>
   );
 }

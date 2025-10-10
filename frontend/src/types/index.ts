@@ -29,6 +29,7 @@ export interface AnalyzedText {
   audioUrl?: string;
   createdAt: Date;
   title: string; // First words of the original text
+  keywords?: string[]; // Keywords extracted from the text
 }
 
 // Loading states

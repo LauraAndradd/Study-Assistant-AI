@@ -31,7 +31,16 @@ export function InputForm() {
     try {
       // Call the API to analyze text
       const response = await apiService.analyzeText({ text: text.trim() });
-      
+
+      // Extract keywords from the response (simple extraction from flashcard questions)
+      const keywords = response.flashcards
+        .flatMap(card => {
+          const matches = card.question.match(/'([^']+)'/g);
+          return matches ? matches.map(m => m.replace(/'/g, '')) : [];
+        })
+        .filter((keyword, index, arr) => arr.indexOf(keyword) === index)
+        .slice(0, 5);
+
       // Create analyzed text object
       const analyzedText = {
         id: response.id || Date.now().toString(), // Use backend ID or fallback to timestamp
@@ -42,6 +51,7 @@ export function InputForm() {
           id: `${response.id || Date.now()}_${index}`,
           isLearned: false,
         })),
+        keywords,
         createdAt: new Date(),
         title: text.trim().slice(0, 50) + (text.length > 50 ? '...' : ''),
       };

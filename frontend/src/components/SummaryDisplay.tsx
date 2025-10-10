@@ -1,16 +1,20 @@
 // Component for displaying the generated summary
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ScrollText, Calendar } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ScrollText, Calendar, Maximize2 } from 'lucide-react';
 import { AnalyzedText } from '@/types';
+import { ExpandedSummaryModal } from './ExpandedSummaryModal';
 
 interface SummaryDisplayProps {
   analyzedText: AnalyzedText;
 }
 
 export function SummaryDisplay({ analyzedText }: SummaryDisplayProps) {
+  const [isExpandedModalOpen, setIsExpandedModalOpen] = useState(false);
+
   return (
     <Card className="w-full shadow-soft">
       <CardHeader>
@@ -41,11 +45,25 @@ export function SummaryDisplay({ analyzedText }: SummaryDisplayProps) {
 
         {/* Generated summary */}
         <div>
-          <h4 className="text-sm font-semibold text-muted-foreground mb-2">
-            Resumo:
-          </h4>
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="text-sm font-semibold text-muted-foreground">
+              Resumo:
+            </h4>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsExpandedModalOpen(true)}
+              className="text-xs"
+            >
+              <Maximize2 className="w-3 h-3 mr-1" />
+              Expandir
+            </Button>
+          </div>
           <div className="bg-gradient-to-r from-primary/5 to-accent/5 p-4 rounded-lg border border-primary/20">
-            <p className="text-base leading-relaxed">{analyzedText.summary}</p>
+            <p className="text-base leading-relaxed line-clamp-4">{analyzedText.summary}</p>
+            {analyzedText.summary.length > 300 && (
+              <span className="text-muted-foreground text-sm">...</span>
+            )}
           </div>
         </div>
 
@@ -55,6 +73,15 @@ export function SummaryDisplay({ analyzedText }: SummaryDisplayProps) {
           <span>•</span>
           <span>{analyzedText.originalText.split(' ').length} palavras no original</span>
         </div>
+
+        {/* Expanded Summary Modal */}
+        <ExpandedSummaryModal
+          isOpen={isExpandedModalOpen}
+          onClose={() => setIsExpandedModalOpen(false)}
+          summary={analyzedText.summary}
+          originalText={analyzedText.originalText}
+          title={`Resumo: ${analyzedText.title}`}
+        />
       </CardContent>
     </Card>
   );
